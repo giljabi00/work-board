@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나의 작업 게시판</title>
+<style>
+*{box-sizing:border-box}
+body{min-height:640px;margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f1f4f3;color:#1d2b28;height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#163f36;color:#fff}
+h1{font-size:17px;margin:0}
+.sp{flex:1}
+button{font:inherit;font-size:12px;padding:6px 10px;border-radius:7px;border:1px solid #cfd9d6;background:#fff;color:#1d2b28;cursor:pointer}
+button:hover{background:#e6eeeb}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;padding:10px}
+.panel{background:#fff;border:1px solid #dce4e1;border-radius:12px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.panel.max{position:fixed;inset:10px;z-index:5;box-shadow:0 0 0 20px #f1f4f3}
+.top{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #dce4e1}
+.top h2{font-size:15px;margin:0;flex:1;color:#163f36}
+.wrap{flex:1;min-height:0;overflow:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid #e8eeec;border-right:1px solid #e8eeec;padding:0;font-size:13px}
+th{background:#f7faf9;padding:7px;text-align:left;white-space:nowrap;position:sticky;top:0;z-index:1}
+td input,td select{width:100%;min-width:90px;border:0;padding:7px;font:inherit;background:transparent;outline:none}
+td input:focus,td select:focus{background:#eaf5f0;box-shadow:inset 0 0 0 2px #1f7a63}
+td.num input,td.calc{text-align:right}
+td.calc{padding:7px;background:#fafcfb;white-space:nowrap}
+.act{text-align:center;white-space:nowrap}
+.act button{border:0;background:transparent;padding:5px}
+.sum{display:flex;gap:4px 16px;padding:8px 10px;border-top:1px solid #dce4e1;background:#f7faf9;flex-wrap:wrap;font-size:12px}
+.sum small{color:#5d716c;margin-right:5px}
+#warn{display:none;background:#fde8e6;color:#8c241b;padding:8px 16px;font-size:13px}
+.note{padding:0 12px 8px;font-size:11px;color:#5d716c}
+@media(max-width:800px){body{height:auto}main{grid-template-columns:1fr;grid-template-rows:none;grid-auto-rows:60vh}header{flex-wrap:wrap}}
+#todo{margin:10px 10px 0;background:#fff;border:1px solid #dce4e1;border-radius:12px;display:flex;flex-direction:column;max-height:30vh}
+#todo form{display:flex;gap:6px;padding:8px 10px}
+#todo input[type=text]{flex:1;min-width:0;font:inherit;font-size:13px;padding:7px;border:1px solid #cfd9d6;border-radius:7px;outline:none}
+#todo input[type=text]:focus{border-color:#1f7a63}
+#todoList{list-style:none;margin:0;padding:0 10px;overflow:auto;min-height:0}
+#todoList li{display:flex;align-items:center;gap:8px;padding:5px 2px;border-top:1px solid #e8eeec;font-size:13px}
+#todoList label{flex:1;display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+#todoList input{width:16px;height:16px;accent-color:#1f7a63;flex:none}
+#todoList li.done span{text-decoration:line-through;color:#8a9a96}
+#todoList button{border:0;background:transparent}
+#todoCount{font-size:12px;color:#5d716c}
+#hist{border:0;border-radius:12px;padding:0;width:min(520px,92vw);max-height:80vh;color:#1d2b28}
+#hist::backdrop{background:rgba(0,0,0,.35)}
+#hist .top{position:sticky;top:0;background:#fff}
+#histBody{padding:4px 14px 14px;font-size:13px}
+#histBody details{border-bottom:1px solid #e8eeec;padding:9px 0}
+#histBody summary{cursor:pointer;font-weight:600}
+#histBody ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+#histBody li{overflow-wrap:anywhere}
+button.mv{border:0;background:transparent;padding:5px 4px;color:#1f7a63}
+button.mv:disabled{color:#cfd9d6;cursor:default;background:transparent}
+#undo{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:12px;background:#163f36;color:#fff;padding:9px 10px 9px 16px;border-radius:10px;font-size:13px}
+#undo[hidden]{display:none}
+main{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.top{flex-wrap:wrap}
+.top h2{min-width:90px}
+#todo{margin:0;max-height:none;min-width:0;min-height:0;overflow:hidden}
+#todoList{flex:1}
+#mk{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:6px;padding:8px}
+.tile{display:flex;flex-direction:column;gap:4px;border:1px solid #e8eeec;border-radius:9px;padding:8px;color:inherit;text-decoration:none;background:#f7faf9;min-width:0}
+.tile:hover{border-color:#1f7a63}
+.tile b{font-size:12px}
+.tile .v{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .v small{display:block;font-size:10px;font-weight:400;color:#5d716c}
+.tile img{width:100%;height:auto;background:#fff;border-radius:6px}
+.tile .x{font-size:11px;color:#5d716c}
+.tile [hidden]{display:none}
+@media(max-width:1100px){body{height:auto}main{grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:minmax(340px,auto)}}
+@media(max-width:800px){main{grid-template-columns:1fr;grid-auto-rows:60vh}}
+.panel[hidden]{display:none}
+button.tab.on{background:#163f36;border-color:#163f36;color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>📋 나의 작업 게시판</h1>
+  <span class="sp"></span>
+  <button onclick="window.open('https://calendar.naver.com','_blank','noopener')">📅 네이버 캘린더</button>
+  <button id="backup">백업 저장</button>
+  <button id="restore">백업 불러오기</button>
+  <input type="file" id="file" accept=".json" hidden>
+</header>
+<div id="warn">이 브라우저에서 자동 저장이 되지 않습니다. '백업 저장'을 사용해 주세요.</div>
+
+<dialog id="hist">
+  <div class="top"><h2>📒 날짜별 할일 기록</h2><button id="histClose">닫기</button></div>
+  <div id="histBody"></div>
+</dialog>
+<div id="undo" role="status" hidden><span>삭제했어요</span><button type="button">되돌리기</button></div>
+<main id="grid">
+<section id="todo" class="panel">
+  <div class="top"><h2>2. ✅ 오늘의 할일</h2><span id="todoCount"></span><button id="histOpen">📒 지난 기록</button><button id="todoClear">완료 항목 지우기</button></div>
+  <form id="todoForm"><input type="text" id="todoIn" placeholder="할일을 입력하고 Enter" aria-label="새 할일"><button>추가</button></form>
+  <ul id="todoList"></ul>
+</section>
+</main>
+<div class="note">입력하면 이 브라우저에 자동 저장됩니다. 가끔 '백업 저장'을 눌러 주세요.</div>
+<script>
+const n=v=>parseFloat(String(v||'').replace(/,/g,''))||0;
+const f=v=>Math.round(v).toLocaleString('ko-KR');
+const S={
+ '1. 재테크':{cols:[{k:'이름'},{k:'주소',link:1},{k:'메모'}],
+  sum:r=>[['등록된 시트',r.filter(x=>x['이름']||x['주소']).length+'개']]},
+ '3. 클라우드':{cols:[{k:'이름'},{k:'주소',link:1},{k:'메모'}],
+  sum:r=>[['등록된 링크',r.filter(x=>x['이름']||x['주소']).length+'개']]},
+ '2. SNS':{cols:[{k:'이름'},{k:'주소',link:1},{k:'메모'}],
+  sum:r=>[['등록된 사이트',r.filter(x=>x['이름']||x['주소']).length+'개']]},
+ '3. AI 사이트':{cols:[{k:'이름'},{k:'주소',link:1},{k:'용도'},{k:'메모'}],
+  sum:r=>[['등록된 사이트',r.filter(x=>x['이름']||x['주소']).length+'개']]},
+ '4. 교육모음':{cols:[{k:'이름'},{k:'주소',link:1},{k:'분야'},{k:'메모'}],
+  sum:r=>[['등록된 사이트',r.filter(x=>x['이름']||x['주소']).length+'개']]},
+ '6. 학원비':{cols:[{k:'자녀'},{k:'구분'},{k:'학원/과목'},{k:'금액',num:1},{k:'메모'}],
+  sum:r=>{const m={};let t=0;r.forEach(x=>{const v=n(x['금액']);t+=v;const c=(x['자녀']||'').trim();if(c)m[c]=(m[c]||0)+v});
+   return [...Object.entries(m).map(([k,v])=>[k,f(v)+'원']),['TOTAL',f(t)+'원']]}}
+};
+const T={'1. 재테크':'3. 재테크','3. 클라우드':'3. 재테크','2. SNS':'4. SNS','3. AI 사이트':'5. AI모음','4. 교육모음':'6. 교육모음','6. 학원비':'6. 교육모음'},title=k=>T[k]||k;
+const EDU=[
+ {'이름':'K-MOOC','주소':'https://www.kmooc.kr','분야':'대학 강의'},
+ {'이름':'EBS','주소':'https://www.ebs.co.kr','분야':'종합 교육'},
+ {'이름':'고용24','주소':'https://www.work24.go.kr','분야':'직업훈련'},
+ {'이름':'Coursera','주소':'https://www.coursera.org','분야':'해외 강의'}];
+const KEY='my-work-board-v1';
+let D={"3. AI 사이트":[{"이름":"Claude","주소":"https://claude.ai","용도":"대화, 문서, 코딩"},{"이름":"ChatGPT","주소":"https://chatgpt.com","용도":"대화, 이미지"},{"이름":"Gemini","주소":"https://gemini.google.com","용도":"대화, 구글 연동"},{"이름":"Perplexity","주소":"https://www.perplexity.ai","용도":"검색"},{"이름":"힉스필드","주소":"https://higgsfield.ai","용도":"AI 영상, 이미지"},{"이름":"마누스","주소":"https://manus.im","용도":"AI 에이전트"},{"이름":"캡컷","주소":"https://www.capcut.com","용도":"영상 편집"},{"이름":"캔바","주소":"https://www.canva.com","용도":"디자인"}],"1. 재테크":[{"이름":"2026년 12월 가계부","주소":"https://docs.google.com/spreadsheets/d/15OXEdbLi0iYbqWShedlAXHi60FyOwQsF_hfofLT3A7s/edit?gid=1254147944#gid=1254147944"},{"이름":"2027년 1월 가계부","주소":"https://docs.google.com/spreadsheets/d/1_cjL1pFrFfBlczyMWpI9sS41XYYXLBa7E1CFtOc0f_U/edit?gid=92383456#gid=92383456"},{"이름":"2027년 일본여행","주소":"https://docs.google.com/spreadsheets/d/1_cjL1pFrFfBlczyMWpI9sS41XYYXLBa7E1CFtOc0f_U/edit?gid=795286397#gid=795286397"},{"이름":"2027년 국내여행","주소":"https://docs.google.com/spreadsheets/d/1_cjL1pFrFfBlczyMWpI9sS41XYYXLBa7E1CFtOc0f_U/edit?gid=1925757855#gid=1925757855"},{"이름":"2027년 세금","주소":"https://docs.google.com/spreadsheets/d/1_cjL1pFrFfBlczyMWpI9sS41XYYXLBa7E1CFtOc0f_U/edit?gid=851476722#gid=851476722"},{"이름":"포트폴리오","주소":"https://docs.google.com/spreadsheets/d/1Tlk-XLcw7URP_8lAUwTNAccdcuP4advGs-lmlDMoUP8/edit?gid=7101144#gid=7101144"},{"이름":"중기플랜","주소":"https://docs.google.com/spreadsheets/d/1Tlk-XLcw7URP_8lAUwTNAccdcuP4advGs-lmlDMoUP8/edit?gid=1192754061#gid=1192754061"},{"이름":"장기플랜","주소":"https://docs.google.com/spreadsheets/d/1Tlk-XLcw7URP_8lAUwTNAccdcuP4advGs-lmlDMoUP8/edit?gid=467353531#gid=467353531"}],"_seed2026":1,"_seed2027":1,"4. 교육모음":[{"이름":"공부계획표","주소":"https://docs.google.com/spreadsheets/d/1fH1ViF635VvHU1F7PHSHvnKey-ZGn6zxA8EG2S8Me-Y/edit?gid=775620565#gid=775620565"},{"이름":"학원리스트","주소":"https://docs.google.com/spreadsheets/d/1sOPEha-cVU6OzaO9uOU7EX37bLD6RNpLMd3IRW8Us4E/edit?gid=976780411#gid=976780411"}],"2. 포트폴리오":[{},{},{}],"2. 포트폴리오 시트":[{"이름":"포트폴리오","주소":"https://docs.google.com/spreadsheets/d/1Tlk-XLcw7URP_8lAUwTNAccdcuP4advGs-lmlDMoUP8/edit?gid=7101144#gid=7101144"},{"이름":"장기플랜","주소":"https://docs.google.com/spreadsheets/d/1Tlk-XLcw7URP_8lAUwTNAccdcuP4advGs-lmlDMoUP8/edit?gid=467353531#gid=467353531"},{"이름":"중기플랜","주소":"https://docs.google.com/spreadsheets/d/1Tlk-XLcw7URP_8lAUwTNAccdcuP4advGs-lmlDMoUP8/edit?gid=1192754061#gid=1192754061"}],"_seedAI4":1,"2. SNS":[{"이름":"인스타","주소":"https://www.instagram.com"},{"이름":"스레드","주소":"https://www.threads.com"},{"이름":"네이버블로그","주소":"https://blog.naver.com/roadcatch"},{"이름":"유튜브","주소":"https://www.youtube.com/"}],"todo":[{"text":"게시판 만들기"}],"todoDate":"2026-12-17","6. 학원비":[{"자녀":"김지후","구분":"수학학원","학원/과목":"수학깡패","금액":"400,000"},{"자녀":"김지후","구분":"수학학원","학원/과목":"CMS","금액":"226,500"},{"자녀":"김지후","구분":"영어학원","학원/과목":"생각부터영어로","금액":"445,000"},{"자녀":"김지후","구분":"수영학원","학원/과목":"오션키즈","금액":"185,000"},{"자녀":"김지후","구분":"줄넘기학원","학원/과목":"파워점핑","금액":"190,000"},{"자녀":"김지후","구분":"방과후","학원/과목":"배드민턴","금액":"46,440"},{"자녀":"김지후","구분":"역삼청소년문화센터","학원/과목":"농구","금액":"24,500"},{"자녀":"김지후","구분":"역삼청소년문화센터","학원/과목":"인라인","금액":"35,000"},{"자녀":"김지후","구분":"역삼청소년문화센터","학원/과목":"드럼","금액":"50,000"},{"자녀":"김하린","구분":"국어학원","학원/과목":"논술보다","금액":"200,000"},{"자녀":"김하린","구분":"수영학원","학원/과목":"오션키즈","금액":"185,000"},{"자녀":"김하린","구분":"태권도학원","학원/과목":"","금액":"200,000"},{"자녀":"김하린","구분":"피아노학원","학원/과목":"도곡스토리","금액":"160,000"},{"자녀":"김하린","구분":"역삼청소년문화센터","학원/과목":"줄넘기","금액":"35,000"},{"자녀":"김하린","구분":"역삼청소년문화센터","학원/과목":"인라인","금액":"35,000"},{"자녀":"김하린","구분":"역삼청소년문화센터","학원/과목":"드럼","금액":"50,000"},{"자녀":"김하린","구분":"방과후","학원/과목":"영재과학","금액":"62,440"},{"자녀":"김하린","구분":"방과후","학원/과목":"배드민턴","금액":"46,440"}]};
+const $=i=>document.getElementById(i);
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)D=s}catch(e){}
+function fix(){(Array.isArray(D['1. 재테크'])?D['1. 재테크']:[]).forEach(x=>{if(['9. 2026 가계부','2026년 12월'].includes(x['이름']))x['이름']='2026년 12월 가계부'});if(!D._seed2026){const u='https://docs.google.com/spreadsheets/d/15OXEdbLi0iYbqWShedlAXHi60FyOwQsF_hfofLT3A7s/edit?gid=1254147944#gid=1254147944';const L=Array.isArray(D['1. 재테크'])?D['1. 재테크']:[];if(!L.some(x=>x['주소']==u))L.unshift({'이름':'2026년 12월 가계부','주소':u});D['1. 재테크']=L;D._seed2026=1}if(!D._seed2027){const u='https://docs.google.com/spreadsheets/d/1_cjL1pFrFfBlczyMWpI9sS41XYYXLBa7E1CFtOc0f_U/edit?gid=92383456#gid=92383456';const L=D['1. 재테크'];if(!L.some(x=>x['주소']==u))L.splice(1,0,{'이름':'2027년 1월','주소':u});D._seed2027=1}if(!D._seedAI4){const L=Array.isArray(D['3. AI 사이트'])?D['3. AI 사이트'].filter(x=>x['이름']||x['주소']||x['용도']||x['메모']):[];[['힉스필드','https://higgsfield.ai','AI 영상, 이미지'],['마누스','https://manus.im','AI 에이전트'],['캡컷','https://www.capcut.com','영상 편집'],['캔바','https://www.canva.com','디자인']].forEach(([a,u,c])=>{if(!L.some(x=>x['이름']==a))L.push({'이름':a,'주소':u,'용도':c})});D['3. AI 사이트']=L;D._seedAI4=1}if(!D['2. SNS'])D['2. SNS']=[{'이름':'인스타','주소':'https://www.instagram.com'},{'이름':'스레드','주소':'https://www.threads.com'},{'이름':'네이버블로그','주소':'https://section.blog.naver.com'}];if(!D['6. 학원비'])D['6. 학원비']=[{"자녀":"김지후","구분":"수학학원","학원/과목":"수학깡패","금액":"400,000"},{"자녀":"김지후","구분":"수학학원","학원/과목":"CMS","금액":"226,500"},{"자녀":"김지후","구분":"영어학원","학원/과목":"생각부터영어로","금액":"445,000"},{"자녀":"김지후","구분":"수영학원","학원/과목":"오션키즈","금액":"185,000"},{"자녀":"김지후","구분":"줄넘기학원","학원/과목":"파워점핑","금액":"190,000"},{"자녀":"김지후","구분":"방과후","학원/과목":"배드민턴","금액":"46,440"},{"자녀":"김지후","구분":"역삼청소년문화센터","학원/과목":"농구","금액":"24,500"},{"자녀":"김지후","구분":"역삼청소년문화센터","학원/과목":"인라인","금액":"35,000"},{"자녀":"김지후","구분":"역삼청소년문화센터","학원/과목":"드럼","금액":"50,000"},{"자녀":"김하린","구분":"국어학원","학원/과목":"논술보다","금액":"200,000"},{"자녀":"김하린","구분":"수영학원","학원/과목":"오션키즈","금액":"185,000"},{"자녀":"김하린","구분":"태권도학원","학원/과목":"","금액":"200,000"},{"자녀":"김하린","구분":"피아노학원","학원/과목":"도곡스토리","금액":"160,000"},{"자녀":"김하린","구분":"역삼청소년문화센터","학원/과목":"줄넘기","금액":"35,000"},{"자녀":"김하린","구분":"역삼청소년문화센터","학원/과목":"인라인","금액":"35,000"},{"자녀":"김하린","구분":"역삼청소년문화센터","학원/과목":"드럼","금액":"50,000"},{"자녀":"김하린","구분":"방과후","학원/과목":"영재과학","금액":"62,440"},{"자녀":"김하린","구분":"방과후","학원/과목":"배드민턴","금액":"46,440"}];if(!D['4. 교육모음'])D['4. 교육모음']=EDU.map(x=>({...x}));for(const s in S)if(!Array.isArray(D[s])||!D[s].length)D[s]=[{},{},{}]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){$('warn').style.display='block'}}
+function el(t,p,txt){const e=document.createElement(t);if(txt!=null)e.textContent=txt;p&&p.appendChild(e);return e}
+function sums(s){const b=P[s].sum;b.textContent='';S[s].sum(D[s]).forEach(([a,v])=>{const c=el('span',b);el('small',c,a);el('b',c,v)})}
+function day(){const d=new Date(),p=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function archive(date,items){if(!items.length)return;const H=D.history=D.history||{};(H[date]=H[date]||[]).push(...items.map(t=>({text:t.text,done:!!t.done})))}
+function roll(){
+ const t=day();if(D.todoDate==t)return;
+ const L=Array.isArray(D.todo)?D.todo:[];
+ if(D.todoDate){archive(D.todoDate,L);D.todo=L.filter(x=>!x.done)}
+ D.todoDate=t;save();drawTodo();
+}
+function drawHist(){
+ const b=$('histBody'),H=D.history||{},ks=Object.keys(H).sort().reverse();b.textContent='';
+ if(!ks.length)el('p',b,'아직 저장된 기록이 없어요. 밤 12시가 지나면 여기에 날짜별로 쌓입니다.');
+ ks.forEach((k,i)=>{
+  const d=el('details',b);d.open=!i;
+  const w='일월화수목금토'[new Date(k+'T00:00').getDay()];
+  el('summary',d,k+' ('+w+')  ·  '+H[k].filter(x=>x.done).length+' / '+H[k].length+' 완료');
+  const u=el('ul',d);H[k].forEach(x=>el('li',u,(x.done?'✅ ':'⬜ ')+x.text));
+ });
+}
+$('histOpen').onclick=()=>{roll();drawHist();$('hist').showModal()};
+$('histClose').onclick=()=>$('hist').close();
+setInterval(roll,10000);
+document.addEventListener('visibilitychange',roll);
+window.addEventListener('focus',roll);
+function movers(p,L,i,after){
+ [['▲',-1,'위로'],['▼',1,'아래로']].forEach(([g,k,t])=>{const b=el('button',p,g);b.type='button';b.className='mv';b.title=t;b.setAttribute('aria-label',t);b.disabled=i+k<0||i+k>=L.length;
+  b.onclick=()=>{[L[i],L[i+k]]=[L[i+k],L[i]];save();after()}});
+}
+let undoTimer;
+function remove(key,i,after){
+ const before=JSON.stringify(D[key]);
+ D[key].splice(i,1);fix();save();after();
+ const u=$('undo');u.hidden=false;clearTimeout(undoTimer);undoTimer=setTimeout(()=>u.hidden=true,6000);
+ u.querySelector('button').onclick=()=>{D[key]=JSON.parse(before);save();after();u.hidden=true};
+}
+function render(){drawTodo();for(const s in S)draw(s)}
+function drawTodo(){
+ const L=D.todo=Array.isArray(D.todo)?D.todo:[],u=$('todoList');u.textContent='';
+ L.forEach((t,i)=>{
+  const li=el('li',u);li.className=t.done?'done':'';
+  const lb=el('label',li),c=el('input',lb);c.type='checkbox';c.checked=!!t.done;el('span',lb,t.text);
+  c.onchange=()=>{t.done=c.checked;save();drawTodo()};
+  movers(li,L,i,drawTodo);
+  const d=el('button',li,'🗑');d.title='삭제';d.onclick=()=>remove('todo',i,drawTodo);
+ });
+ $('todoCount').textContent=L.length?L.filter(t=>t.done).length+' / '+L.length+' 완료':'';
+}
+$('todoForm').onsubmit=e=>{e.preventDefault();const v=$('todoIn').value.trim();if(!v)return;roll();D.todo.push({text:v});$('todoIn').value='';save();drawTodo();$('todoList').scrollTop=1e9};
+$('todoClear').onclick=()=>{if(D.todo.some(t=>t.done)){roll();archive(D.todoDate,D.todo.filter(t=>t.done));D.todo=D.todo.filter(t=>!t.done);save();drawTodo()}};
+function draw(cur){
+ const cs=S[cur].cols,h=P[cur].head,b=P[cur].body;h.textContent='';b.textContent='';
+ const hr=el('tr',h);cs.forEach(c=>el('th',hr,c.k));el('th',hr,'');
+ D[cur].forEach((row,i)=>{
+  const tr=el('tr',b),calcs=[];
+  cs.forEach(c=>{
+   const td=el('td',tr);
+   if(c.c){td.className='calc';td.textContent=c.c(row);calcs.push([td,c]);return}
+   let x;
+   if(c.o){x=el('select',td);c.o.forEach(o=>el('option',x,o));if(!row[c.k])row[c.k]=c.o[0]}
+   else{x=el('input',td);x.type=c.t||'text';if(c.num){td.className='num';x.inputMode='decimal'}}
+   x.value=row[c.k]||'';
+   x.oninput=()=>{row[c.k]=x.value;tr.querySelectorAll('td.calc').forEach((t,j)=>t.textContent=calcs[j][1].c(row));save();sums(cur)};
+  });
+  const a=el('td',tr);a.className='act';
+  if(cs.some(c=>c.link)){const g=el('button',a,'🔗');g.title='열기';tr.title='더블클릭하면 열립니다';g.onclick=tr.ondblclick=e=>{if(e.type=='dblclick'&&e.target.closest('button'))return;let u=(row['주소']||'').trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;window.open(u,'_blank','noopener')}}
+  movers(a,D[cur],i,()=>draw(cur));
+  const d=el('button',a,'🗑');d.title='삭제';d.onclick=()=>remove(cur,i,()=>draw(cur));
+ });
+ sums(cur);
+}
+function dl(name,text,type){const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const P={};
+for(const s in S){
+ const p=el('section',$('grid'));p.className='panel';
+ const t=el('div',p);t.className='top';el('h2',t,title(s));
+ el('button',t,'＋ 행 추가').onclick=()=>{D[s].push({});draw(s);save();P[s].wrap.scrollTop=1e9};
+ el('button',t,'CSV').onclick=()=>{const cs=S[s].cols,q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  dl(title(s).slice(3)+'.csv','\ufeff'+[cs.map(c=>q(c.k)).join(','),...D[s].map(r=>cs.map(c=>q(c.c?c.c(r):r[c.k])).join(','))].join('\r\n'),'text/csv')};
+ const m=el('button',t,'크게 보기');m.onclick=()=>{m.textContent=p.classList.toggle('max')?'돌아가기':'크게 보기'};
+ const w=el('div',p);w.className='wrap';const tb=el('table',w);
+ const sm=el('div',p);sm.className='sum';
+ P[s]={panel:p,top:t,wrap:w,head:el('thead',tb),body:el('tbody',tb),sum:sm};
+}
+(()=>{
+ const p=el('section');$('grid').prepend(p);p.className='panel';
+ const t=el('div',p);t.className='top';el('h2',t,'1. 📈 실시간 현황판');
+ const rb=el('button',t,'새로고침');
+ const m=el('button',t,'크게 보기');m.onclick=()=>{m.textContent=p.classList.toggle('max')?'돌아가기':'크게 보기'};
+ const g=el('div',p);g.id='mk';
+ const sm=el('div',p);sm.className='sum';const tm=el('small',sm);
+ const C='https://ssl.pstatic.net/imgfinance/chart/marketindex/',X='https://finance.naver.com/marketindex/exchangeDetail.naver?marketindexCd=FX_',I='https://finance.naver.com/sise/sise_index.naver?code=';
+ const items=[
+  ['💵 달러 환율',C+'FX_USDKRW.png',X+'USDKRW','usd'],
+  ['💴 엔 환율 (100엔)',C+'FX_JPYKRW.png',X+'JPYKRW','jpy'],
+  ['📊 코스피',  'https://ssl.pstatic.net/imgstock/chart3/day/KOSPI.png',I+'KOSPI'],
+  ['📊 코스닥',  'https://ssl.pstatic.net/imgstock/chart3/day/KOSDAQ.png',I+'KOSDAQ'],
+  ['🇺🇸 S&P 500','https://ssl.pstatic.net/imgfinance/chart/world/continent/SPI@SPX.png','https://finance.naver.com/world/sise.naver?symbol=SPI@SPX'],
+  ['🇺🇸 나스닥','https://ssl.pstatic.net/imgfinance/chart/world/continent/NAS@IXIC.png','https://finance.naver.com/world/sise.naver?symbol=NAS@IXIC']];
+ const vals={},imgs=[];
+ items.forEach(([name,src,link,id])=>{
+  const a=el('a',g);a.className='tile';a.href=link;a.target='_blank';a.rel='noopener';
+  el('b',a,name);
+  if(id){const v=el('span',a);v.className='v';vals[id]=v}
+  const im=el('img',a);im.alt=name+' 차트';
+  const x=el('span',a,'차트를 불러오지 못했어요. 눌러서 네이버 증권에서 보기');x.className='x';x.hidden=true;
+  im.onload=()=>{im.hidden=false;x.hidden=true};im.onerror=()=>{im.hidden=true;x.hidden=false};
+  imgs.push([im,src]);
+ });
+ async function load(){
+  imgs.forEach(([im,src])=>im.src=src+'?t='+Date.now());
+  tm.textContent='차트 갱신 '+new Date().toLocaleTimeString('ko-KR')+' · 1분마다';
+  try{const j=await (await fetch('https://open.er-api.com/v6/latest/USD')).json(),k=j.rates.KRW,y=k/j.rates.JPY*100;
+   if(!isFinite(k)||!isFinite(y))throw 0;
+   const set=(e,v)=>{e.textContent=v.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2})+'원';el('small',e,'일일 기준환율')};
+   set(vals.usd,k);set(vals.jpy,y);
+  }catch(e){}
+ }
+ rb.onclick=load;load();setInterval(load,60000);
+})();
+(()=>{
+ [[['리스트','1. 재테크'],['클라우드','3. 클라우드']],[['리스트','4. 교육모음'],['학원비','6. 학원비']]].forEach(tabs=>{
+ const show=k=>tabs.forEach(([,x])=>{P[x].panel.hidden=x!=k});
+ tabs.forEach(([,own])=>{const h=P[own].top.querySelector('h2');
+  let after=h;tabs.forEach(([label,k])=>{const b=el('button',null,label);b.className='tab'+(k==own?' on':'');b.onclick=()=>{P[k].panel.classList.remove('max');P[own].panel.classList.remove('max');P[own].top.lastElementChild.textContent=P[k].top.lastElementChild.textContent='크게 보기';show(k)};after.after(b);after=b});
+ });
+ show(tabs[0][1]);
+ });
+})();
+$('backup').onclick=()=>dl('작업게시판_백업.json',JSON.stringify(D,null,2),'application/json');
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const t=e.target.files[0];if(!t)return;
+ try{const j=JSON.parse(await t.text());if(!Object.keys(S).some(k=>Array.isArray(j[k])))throw 0;
+  if(confirm('현재 내용을 백업 내용으로 바꿀까요?')){D=j;fix();save();render()}}catch(x){alert('올바른 백업 파일이 아닙니다.')}
+ e.target.value=''};
+fix();render();roll();
+</script>
+</body>
+</html>
